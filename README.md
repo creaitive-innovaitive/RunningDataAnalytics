@@ -35,7 +35,9 @@ nav with all four pages. Every page sits behind a Google sign-in gate so your da
 users/{uid}/runs/{runId}
   dateISO, timeOfDay, distanceKm, durationSec, paceSecPerKm (derived),
   hrMax, hrMin, hrAvg, type (easy|long|tempo|interval|race|recovery|other),
-  notes, createdAt, updatedAt
+  notes, garminId (imports only), createdAt, updatedAt
+
+users/{uid}/ignoredGarmin/{garminId}   deleted imports, so they stay deleted
 
 users/{uid}/goals/{goalId}
   raceName, distanceKm, targetTimeSec, raceDateISO,
@@ -70,6 +72,26 @@ you'll need to do it once in the Firebase console:
 
 Until this is done, every page will show a "Firebase isn't configured yet" message instead of
 the sign-in screen.
+
+## Garmin import
+
+A button on the Activity page pulls the last 90 days of runs through Garmin's Personal API.
+Garmin blocks calls from web pages, so a small Cloudflare Worker (`worker/`) holds the key and
+makes them. It only answers your own Google sign-in.
+
+1. Create a key at [connect.garmin.com/app/settings/personalApiToken](https://connect.garmin.com/app/settings/personalApiToken). It is shown once and expires after a year at most.
+2. In `worker/`, run these one at a time. The secrets are typed at a prompt and stored by Cloudflare, not in the repo.
+   ```bash
+   npx wrangler login
+   npx wrangler deploy
+   npx wrangler secret put GARMIN_API_KEY
+   npx wrangler secret put ALLOWED_EMAIL
+   ```
+   `ALLOWED_EMAIL` is the Google address you sign in to the site with.
+3. Put the `workers.dev` URL printed by `deploy` into `js/garmin-config.js`, then commit and push.
+
+When the key expires, create a new one and rerun `npx wrangler secret put GARMIN_API_KEY`.
+Imported runs are marked Easy; change the type by tapping the run. Worker tests: `npm test`.
 
 ## Local development
 

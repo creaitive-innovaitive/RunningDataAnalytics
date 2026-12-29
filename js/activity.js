@@ -2,7 +2,8 @@ import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
 import { initTheme } from "./theme.js";
 import { fmtMSS } from "./plan-engine.js";
-import { listRuns, addRun, updateRun, deleteRun } from "./db.js";
+import { listRuns, addRun, updateRun, deleteRun, ignoreGarminId } from "./db.js";
+import { importFromGarmin, isGarminConfigured } from "./garmin.js";
 
 initTheme();
 renderNav("activity");
@@ -204,9 +205,30 @@ document.getElementById("edit-form").addEventListener("submit", async (e) => {
 document.getElementById("edit-delete").addEventListener("click", async () => {
   if (!editingId) return;
   if (!confirm("Delete this run? This can't be undone.")) return;
+  const { garminId } = runs.find((x) => x.id === editingId) || {};
+  if (garminId) await ignoreGarminId(user.uid, garminId);
   await deleteRun(user.uid, editingId);
   closeEditModal();
   await reload();
 });
 
+/* ── GARMIN IMPORT ── */
+const importBtn = document.getElementById("garmin-import");
+const importStatus = document.getElementById("garmin-status");
+
+importBtn.addEventListener("click", async () => {
+  importBtn.disabled = true;
+  importStatus.textContent = "Fetching from Garmin…";
+  try {
+    const { added, remaining } = await importFromGarmin(user, runs);
+    importStatus.textContent = (added ? `Added ${added} run${added === 1 ? "" : "s"}.` : "Nothing new to add.") + (remaining ? ` ${remaining} more waiting, tap again.` : "");
+  } catch (error) {
+    importStatus.textContent = error.message;
+  } finally {
+    await reload();
+    importBtn.disabled = false;
+  }
+});
+
 await reload();
+document.getElementById("garmin-box").hidden = !isGarminConfigured;
