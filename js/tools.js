@@ -259,7 +259,7 @@ function initPlanTool(idPrefix, distanceKm, fmtTime) {
   const scheduleBtn = document.getElementById(id("sl-edit-schedule-btn"));
   const toolTitle = scheduleBtn.closest("section").querySelector(".section-title");
   function scrollToTop(el) {
-    const navH = window.matchMedia("(min-width:769px)").matches ? 56 : 0;
+    const navH = 56;
     const y = el.getBoundingClientRect().top + window.scrollY - navH - 16;
     window.scrollTo({ top: Math.max(y, 0), behavior: "smooth" });
   }
