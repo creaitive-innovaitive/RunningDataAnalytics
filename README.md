@@ -73,6 +73,14 @@ you'll need to do it once in the Firebase console:
 Until this is done, every page will show a "Firebase isn't configured yet" message instead of
 the sign-in screen.
 
+## My training plan
+
+Progress → a goal → **My training plan**. The week you are on comes from what you enter under
+"Update my progress", otherwise from the race date, otherwise from your recent weekly distance.
+It then moves on each Monday. Logged runs are ticked off against each day, and your current
+time is estimated from the last 8 weeks unless you type one in. Paces come from the target time.
+Tests: `node --test tests/*.test.mjs`.
+
 ## Garmin import
 
 A button on the Activity page pulls the last 90 days of runs through Garmin's Personal API.

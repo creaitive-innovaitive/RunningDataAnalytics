@@ -1,7 +1,7 @@
 import { requireAuth } from "./auth.js";
 import { renderNav } from "./nav.js";
 import { initTheme } from "./theme.js";
-import { fmtMSS, fmtHMS, paceRange, computeTrainingPlan } from "./plan-engine.js";
+import { fmtMSS, fmtHMS, paceRange, computeTrainingPlan, remapWeekDays, DAY_ORDER } from "./plan-engine.js";
 
 initTheme();
 renderNav("tools");
@@ -181,8 +181,6 @@ const badgeMap = {
   rest: { cls: "tp-badge-rest", label: "Rest" },
 };
 
-const DAY_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 /**
  * Renders one phase's week list. `overrides` maps week number -> a 7-entry array of
  * day labels (parallel to the week's Mon..Sun-ordered `days`), letting a run be moved
@@ -241,50 +239,6 @@ function renderWeeks(weeks, containerId, overrides, onOverrideChange) {
         }
       });
     });
-  });
-}
-
-/**
- * Applies a default weekly schedule (which day each session type falls on) to a list
- * of weeks. Only meant for Base/Build/Sharpen weeks, which always carry exactly one
- * of each role — Taper (race week included) keeps its own fixed day layout since it's
- * anchored to race day. `schedule.strength` may be null/empty to drop it (turns into
- * a rest day) for someone doing their own strength work outside the plan.
- */
-function remapWeekDays(weeksArr, schedule) {
-  return weeksArr.map((w) => {
-    const days = w.days.map((day) => ({ ...day }));
-    if (!schedule.strength) {
-      days.forEach((day) => {
-        if (day.t === "strength") {
-          day.t = "rest";
-          day.w = "Rest — or your own strength session";
-        }
-      });
-    }
-
-    const used = new Set();
-    const unassigned = [];
-    days.forEach((day) => {
-      const d = schedule[day.t];
-      if (d) {
-        day.d = d;
-        used.add(d);
-      } else {
-        unassigned.push(day);
-      }
-    });
-    const leftover = DAY_ORDER.filter((d) => !used.has(d));
-
-    // a tune-up race day gets first pick of a weekend slot, if one's free
-    unassigned.sort((a, b) => (a.t === "race" ? -1 : b.t === "race" ? 1 : 0));
-    unassigned.forEach((day) => {
-      let idx = day.t === "race" ? leftover.findIndex((d) => d === "Sat" || d === "Sun") : -1;
-      if (idx === -1) idx = 0;
-      day.d = leftover.splice(idx, 1)[0];
-    });
-
-    return { ...w, days };
   });
 }
 
