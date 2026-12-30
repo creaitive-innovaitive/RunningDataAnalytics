@@ -24,6 +24,7 @@ const TYPE_COLORS = {
 const BUCKETS = [
   { name: "5K", km: 5 },
   { name: "10K", km: 10 },
+  { name: "15K", km: 15 },
   { name: "Half marathon", km: 21.0975 },
   { name: "Marathon", km: 42.195 },
 ];
