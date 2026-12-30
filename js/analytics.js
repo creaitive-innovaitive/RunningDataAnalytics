@@ -107,10 +107,13 @@ function renderBuckets() {
     if (!matches.length) return { ...b, count: 0 };
     const avgSec = matches.reduce((s, r) => s + r.durationSec, 0) / matches.length;
     const avgPace = matches.reduce((s, r) => s + r.paceSecPerKm, 0) / matches.length;
-    return { ...b, count: matches.length, avgSec, avgPace };
+    // Runs in a group vary by up to 10%, so "best" is the fastest pace applied to the exact distance.
+    const best = matches.reduce((a, r) => (r.paceSecPerKm < a.paceSecPerKm ? r : a));
+    return { ...b, count: matches.length, avgSec, avgPace, bestSec: best.paceSecPerKm * b.km, bestDate: best.dateISO };
   });
 
-  document.getElementById("bucket-list").innerHTML = rows
+  const header = `<div class="bucket-row bucket-head"><span></span><span></span><span>Average</span><span>Pace</span><span>Best</span></div>`;
+  document.getElementById("bucket-list").innerHTML = header + rows
     .map(
       (r) => `
     <div class="bucket-row">
@@ -118,6 +121,7 @@ function renderBuckets() {
       <span class="bucket-count">${r.count} run${r.count === 1 ? "" : "s"}</span>
       <span class="bucket-time">${r.count ? fmtDuration(r.avgSec) : "—"}</span>
       <span class="bucket-pace">${r.count ? fmtMSS(r.avgPace) + "/km" : ""}</span>
+      <span class="bucket-best">${r.count ? `${fmtDuration(r.bestSec)}<small>${parseLocalDate(r.bestDate).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</small>` : "—"}</span>
     </div>`
     )
     .join("");
