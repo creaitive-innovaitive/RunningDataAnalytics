@@ -3,7 +3,8 @@ import { renderNav } from "./nav.js";
 import { initTheme } from "./theme.js";
 import { fmtMSS } from "./plan-engine.js";
 import { listRuns, addRun, updateRun, deleteRun, ignoreGarminId } from "./db.js";
-import { importFromGarmin, isGarminConfigured } from "./garmin.js";
+import { importFromGarmin, fetchSamples, isGarminConfigured } from "./garmin.js";
+import { stretchStats } from "./fit.js";
 
 initTheme();
 renderNav("activity");
@@ -157,6 +158,11 @@ function openEditModal(id) {
   const r = runs.find((x) => x.id === id);
   if (!r) return;
   editingId = id;
+  // Only imported runs have a Garmin file to read.
+  const stretch = document.getElementById("stretch-form");
+  stretch.reset();
+  stretch.hidden = !(r.garminId && isGarminConfigured);
+  document.getElementById("s-out").textContent = "";
   document.getElementById("e-date").value = r.dateISO;
   document.getElementById("e-time").value = r.timeOfDay || "";
   document.getElementById("e-distance").value = r.distanceKm;
@@ -210,6 +216,29 @@ document.getElementById("edit-delete").addEventListener("click", async () => {
   await deleteRun(user.uid, editingId);
   closeEditModal();
   await reload();
+});
+
+/* ── STRETCH PACE ── */
+document.getElementById("stretch-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = editingId;
+  const { garminId } = runs.find((x) => x.id === id);
+  const fromKm = parseFloat(document.getElementById("s-from").value),
+    toKm = parseFloat(document.getElementById("s-to").value);
+  const out = document.getElementById("s-out");
+  const button = document.getElementById("s-go");
+  button.disabled = true;
+  out.textContent = "Reading the run…";
+  try {
+    const stats = stretchStats(await fetchSamples(user, garminId), fromKm, toKm);
+    if (id !== editingId) return; // another run was opened while loading
+    out.innerHTML = `<div class="stretch-pace">${fmtMSS(stats.paceSecPerKm)} /km</div>
+      <div>${fmtDuration(Math.round(stats.seconds))} for ${fromKm}–${toKm} km${stats.hrAvg ? ` · ${stats.hrAvg} bpm avg, ${stats.hrMax} max` : ""}</div>`;
+  } catch (error) {
+    if (id === editingId) out.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 /* ── GARMIN IMPORT ── */

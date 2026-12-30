@@ -101,6 +101,13 @@ makes them. It only answers your own Google sign-in.
 When the key expires, create a new one and rerun `npx wrangler secret put GARMIN_API_KEY`.
 Imported runs are marked Easy; change the type by tapping the run. Worker tests: `npm test`.
 
+## Stretch pace
+
+Tap an imported run and enter two distances to get the time, pace and heart rate between them,
+with watch pauses left out. The Worker passes the run's original Garmin file to the browser,
+which reads it (`js/fit.js`). Redeploy the Worker (`npx wrangler deploy` in `worker/`) after
+changing anything in `worker/`.
+
 ## Local development
 
 Because the pages use ES modules, they must be served over `http://`, not opened directly as

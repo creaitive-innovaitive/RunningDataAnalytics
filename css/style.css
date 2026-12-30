@@ -443,3 +443,8 @@ footer span { font-size:12px; color:var(--muted); font-family:'JetBrains Mono',m
   .plan-slider-row input[type=range] { grid-column:1 / -1; grid-row:2; width:100%; min-width:0; margin:4px 0; }
   .plan-schedule-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 }
+
+.stretch-box { margin-bottom:20px; }
+.stretch-out { font-size:13px; color:var(--muted); margin-top:10px; }
+.stretch-out:empty { margin-top:0; }
+.stretch-pace { font-family:'JetBrains Mono',monospace; font-size:24px; color:var(--accent); }

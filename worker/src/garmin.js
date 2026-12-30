@@ -55,6 +55,16 @@ export function filterNew(candidates, existing = [], ignored = []) {
   });
 }
 
+// The original activity file (a ZIP), passed to the browser to read.
+export async function downloadActivity({ apiKey, garminId, fetcher = (...args) => fetch(...args) }) {
+  const token = await getToken(apiKey, fetcher);
+  const res = await fetcher(`${BASE_URL}/download-service/files/activity/${garminId}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/zip, application/x-zip-compressed, application/octet-stream" },
+  });
+  if (!res.ok) throw new Error(`Garmin request failed (${res.status})`);
+  return res;
+}
+
 export async function importRuns({ apiKey, since, existing, ignored, fetcher = (...args) => fetch(...args) }) {
   const token = await getToken(apiKey, fetcher);
 

@@ -1,5 +1,5 @@
 import { fetchGoogleKeys, verifyIdToken } from "./firebase-token.js";
-import { importRuns } from "./garmin.js";
+import { importRuns, downloadActivity } from "./garmin.js";
 
 export default {
   async fetch(request, env) {
@@ -26,7 +26,12 @@ export default {
     }
 
     try {
-      const { since, existing, ignored } = await request.json();
+      const { since, existing, ignored, garminId } = await request.json();
+      if (garminId !== undefined) {
+        if (!/^\d{1,20}$/.test(garminId)) return reply(400, { error: "Bad activity" });
+        const file = await downloadActivity({ apiKey: env.GARMIN_API_KEY.trim(), garminId });
+        return new Response(file.body, { headers: { ...cors, "Content-Type": "application/zip" } });
+      }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return reply(400, { error: "Bad start date" });
       return reply(200, await importRuns({ apiKey: env.GARMIN_API_KEY.trim(), since, existing, ignored }));
     } catch (error) {
